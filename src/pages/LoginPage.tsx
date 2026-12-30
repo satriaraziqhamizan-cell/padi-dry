@@ -88,7 +88,7 @@ export function LoginPage() {
         <div className="mt-3 flex items-center gap-4 lg:my-10 lg:flex-col lg:items-start lg:gap-0 lg:text-left">
           <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/95 p-1.5 shadow-md lg:mb-6 lg:h-52 lg:w-52 lg:p-3">
             <img
-              src="/assets/aistudio/Solar_Rice_Drying_Emblem_40cc4861.png"
+              src={`${import.meta.env.BASE_URL}assets/aistudio/Solar_Rice_Drying_Emblem_40cc4861.png`}
               alt="Emblem PADI-DRY Sistem Pengering Gabah Hibrida Surya dan Biomassa"
               className="h-full w-full object-contain"
               referrerPolicy="no-referrer"

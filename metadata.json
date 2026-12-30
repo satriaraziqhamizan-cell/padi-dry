@@ -1,0 +1,6 @@
+{
+  "name": "PADI-DRY CONTROL",
+  "description": "Platform pemantauan, pengelolaan batch, dan evaluasi pengeringan gabah hibrida surya-biomassa adaptif berbasis IoT.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -3,10 +3,32 @@ import type {
   DeviceRecord,
   DryingBatch,
   EnergyLogEntry,
+  HuskBalanceSettings,
   MoistureRecord,
   SensorLogEntry,
   UserProfile,
 } from '../types/domain';
+import {
+  DEFAULT_HUSK_HEATING_VALUE_MJ_KG,
+  DEFAULT_HUSK_HEATING_VALUE_SOURCE,
+  DEFAULT_HUSK_RATIO_PERCENT,
+  DEFAULT_HUSK_RATIO_SOURCE,
+  DEMO_HUSK_EFFICIENCY_PERCENT,
+  DEMO_HUSK_EFFICIENCY_SOURCE,
+} from '../lib/huskBalance';
+
+export function buildDemoHuskSettings(): HuskBalanceSettings {
+  return {
+    rasioSekamPersen: DEFAULT_HUSK_RATIO_PERCENT,
+    sumberRasio: DEFAULT_HUSK_RATIO_SOURCE,
+    efisiensiPersen: DEMO_HUSK_EFFICIENCY_PERCENT,
+    sumberEfisiensi: DEMO_HUSK_EFFICIENCY_SOURCE,
+    bagianSuryaPersen: 0,
+  };
+}
+
+/** Berat sekam demo PDR-SIM-003, di bawah jatah sekam batch 5 kg (sekitar 0,88 kg). */
+export const DEMO_BATCH_003_HUSK_KG = 0.78;
 
 export function buildSeedSnapshot(now = Date.now()): AppSnapshot {
   const hour = 3_600_000;
@@ -204,7 +226,7 @@ export function buildSeedSnapshot(now = Date.now()): AppSnapshot {
       status: 'COMPLETED',
       catatan: 'SIMULASI: Mode hibrida surya + biomassa sekam saat mendung sore.',
       biomassaJenis: 'Sekam padi',
-      biomassaKg: 1.35,
+      biomassaKg: DEMO_BATCH_003_HUSK_KG,
       listrikKWh: 0.12,
       listrikSumber: 'estimasi',
       mutuBerasKepalaPersen: null,
@@ -342,10 +364,11 @@ export function buildSeedSnapshot(now = Date.now()): AppSnapshot {
       harga: {
         biomassaPerKg: null,
         listrikPerKWh: null,
-        nilaiKalorBiomassaMJPerKg: null,
+        nilaiKalorBiomassaMJPerKg: DEFAULT_HUSK_HEATING_VALUE_MJ_KG,
         sumberHarga: '',
-        sumberKalor: '',
+        sumberKalor: DEFAULT_HUSK_HEATING_VALUE_SOURCE,
       },
+      neraca: buildDemoHuskSettings(),
       notifikasiSuhu: true,
       notifikasiOffline: true,
       notifikasiTargetKadarAir: true,

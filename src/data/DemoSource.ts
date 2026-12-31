@@ -20,7 +20,11 @@ import type {
   CreateBatchInput,
   DataSource,
 } from './DataSource';
-import { buildSeedSnapshot } from './seedData';
+import { DEMO_BATCH_003_HUSK_KG, buildDemoHuskSettings, buildSeedSnapshot } from './seedData';
+import {
+  DEFAULT_HUSK_HEATING_VALUE_MJ_KG,
+  DEFAULT_HUSK_HEATING_VALUE_SOURCE,
+} from '../lib/huskBalance';
 
 const STORAGE_KEY = 'padidry_demo_snapshot_v1';
 const AUTH_KEY = 'padidry_demo_user_v1';
@@ -32,6 +36,23 @@ function randomId(prefix: string): string {
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
+}
+
+/** Melengkapi data demo versi lama di browser tanpa menghapus batch yang sudah dibuat pengguna. */
+export function migrateDemoSnapshot(snap: AppSnapshot): AppSnapshot {
+  if (snap.settings?.neraca) return snap;
+  const harga = { ...snap.settings.harga };
+  if (harga.nilaiKalorBiomassaMJPerKg === null || harga.nilaiKalorBiomassaMJPerKg === undefined) {
+    harga.nilaiKalorBiomassaMJPerKg = DEFAULT_HUSK_HEATING_VALUE_MJ_KG;
+    harga.sumberKalor = harga.sumberKalor || DEFAULT_HUSK_HEATING_VALUE_SOURCE;
+  }
+  return {
+    ...snap,
+    settings: { ...snap.settings, harga, neraca: buildDemoHuskSettings() },
+    batches: snap.batches.map((b) =>
+      b.id === 'PDR-SIM-003' && b.biomassaKg === 1.35 ? { ...b, biomassaKg: DEMO_BATCH_003_HUSK_KG } : b,
+    ),
+  };
 }
 
 export class DemoSource implements DataSource {
@@ -54,7 +75,7 @@ export class DemoSource implements DataSource {
       if (raw) {
         const parsed = JSON.parse(raw) as AppSnapshot;
         if (parsed && Array.isArray(parsed.devices) && Array.isArray(parsed.batches)) {
-          return parsed;
+          return migrateDemoSnapshot(parsed);
         }
       }
     } catch {

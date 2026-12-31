@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { RotateCcw, Save } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { UserRole } from '../types/domain';
-import { deviceConfigSchema } from '../lib/validation';
+import { DEFAULT_HUSK_RATIO_PERCENT, DEFAULT_HUSK_RATIO_SOURCE } from '../lib/huskBalance';
+import { deviceConfigSchema, huskSettingsSchema } from '../lib/validation';
 
 export function SettingsPage() {
   const { snapshot, source, user, dataMode, selectedDeviceId } = useApp();
@@ -17,18 +18,29 @@ export function SettingsPage() {
   const [sumberBatas, setSumberBatas] = useState(device?.config.sumberBatas ?? '');
 
   const [hargaBiomassa, setHargaBiomassa] = useState(
-    snapshot.settings.harga.biomassaPerKg !== null ? String(snapshot.settings.harga.biomassaPerKg) : '',
+    (snapshot.settings.harga.biomassaPerKg ?? null) !== null ? String(snapshot.settings.harga.biomassaPerKg) : '',
   );
   const [hargaListrik, setHargaListrik] = useState(
-    snapshot.settings.harga.listrikPerKWh !== null ? String(snapshot.settings.harga.listrikPerKWh) : '',
+    (snapshot.settings.harga.listrikPerKWh ?? null) !== null ? String(snapshot.settings.harga.listrikPerKWh) : '',
   );
   const [nilaiKalor, setNilaiKalor] = useState(
-    snapshot.settings.harga.nilaiKalorBiomassaMJPerKg !== null
+    (snapshot.settings.harga.nilaiKalorBiomassaMJPerKg ?? null) !== null
       ? String(snapshot.settings.harga.nilaiKalorBiomassaMJPerKg)
       : '',
   );
   const [sumberHarga, setSumberHarga] = useState(snapshot.settings.harga.sumberHarga);
   const [sumberKalor, setSumberKalor] = useState(snapshot.settings.harga.sumberKalor);
+
+  const neracaAwal = snapshot.settings.neraca;
+  const [rasioSekam, setRasioSekam] = useState(String(neracaAwal?.rasioSekamPersen ?? DEFAULT_HUSK_RATIO_PERCENT));
+  const [sumberRasio, setSumberRasio] = useState(neracaAwal?.sumberRasio ?? DEFAULT_HUSK_RATIO_SOURCE);
+  const [efisiensiSekam, setEfisiensiSekam] = useState(
+    neracaAwal?.efisiensiPersen !== null && neracaAwal?.efisiensiPersen !== undefined
+      ? String(neracaAwal.efisiensiPersen)
+      : '',
+  );
+  const [sumberEfisiensi, setSumberEfisiensi] = useState(neracaAwal?.sumberEfisiensi ?? '');
+  const [bagianSurya, setBagianSurya] = useState(String(neracaAwal?.bagianSuryaPersen ?? 0));
 
   const [notifSuhu, setNotifSuhu] = useState(snapshot.settings.notifikasiSuhu);
   const [notifOffline, setNotifOffline] = useState(snapshot.settings.notifikasiOffline);
@@ -68,12 +80,26 @@ export function SettingsPage() {
     e.preventDefault();
     setError(null);
     setFeedback(null);
+    const neraca = huskSettingsSchema.safeParse({
+      nilaiKalorMJPerKg: nilaiKalor,
+      rasioSekamPersen: rasioSekam,
+      sumberRasio,
+      efisiensiPersen: efisiensiSekam,
+      sumberEfisiensi,
+      bagianSuryaPersen: bagianSurya,
+    });
+    if (!neraca.success) {
+      setError(neraca.error.issues[0]?.message ?? 'Asumsi neraca sekam tidak valid.');
+      return;
+    }
+    const { nilaiKalorMJPerKg, ...asumsiNeraca } = neraca.data;
     try {
       await source.updateSettings({
+        neraca: asumsiNeraca,
         harga: {
           biomassaPerKg: hargaBiomassa === '' ? null : Number(hargaBiomassa),
           listrikPerKWh: hargaListrik === '' ? null : Number(hargaListrik),
-          nilaiKalorBiomassaMJPerKg: nilaiKalor === '' ? null : Number(nilaiKalor),
+          nilaiKalorBiomassaMJPerKg: nilaiKalorMJPerKg,
           sumberHarga: sumberHarga.trim(),
           sumberKalor: sumberKalor.trim(),
         },
@@ -228,7 +254,7 @@ export function SettingsPage() {
       {/* Unit Prices & Notifications */}
       <form onSubmit={handleSaveSettings} className="rounded-xl border border-[#D9E2DC] bg-white p-5">
         <h2 className="font-display text-base font-semibold text-[#143D2A]">
-          Harga Satuan, Nilai Kalor & Notifikasi
+          Harga Satuan, Nilai Kalor, Neraca Sekam & Notifikasi
         </h2>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
@@ -255,7 +281,7 @@ export function SettingsPage() {
             <label className="block text-xs font-medium text-[#143D2A]">Nilai Kalor Biomassa (MJ/kg)</label>
             <input
               type="number"
-              step="0.1"
+              step="0.01"
               value={nilaiKalor}
               onChange={(e) => setNilaiKalor(e.target.value)}
               placeholder="Belum ditetapkan"
@@ -281,6 +307,69 @@ export function SettingsPage() {
               placeholder="Mis. Sitasi jurnal"
               className="mt-1 w-full rounded-lg border border-[#C4D1C8] px-3 py-2 text-sm"
             />
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[#E9EFEA] pt-4 sm:grid-cols-3">
+          <div>
+            <label className="block text-xs font-medium text-[#143D2A]">
+              Rasio Sekam terhadap Gabah (%)
+              <input
+                type="number" step="0.5"
+                value={rasioSekam}
+                onChange={(e) => setRasioSekam(e.target.value)}
+                placeholder="20"
+                className="mt-1 w-full rounded-lg border border-[#C4D1C8] px-3 py-2 text-sm font-normal tabular-nums"
+              />
+            </label>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#143D2A]">
+              Efisiensi Panas Sekam (%)
+              <input
+                type="number" step="0.1"
+                value={efisiensiSekam}
+                onChange={(e) => setEfisiensiSekam(e.target.value)}
+                placeholder="Isi dari hasil uji alat"
+                className="mt-1 w-full rounded-lg border border-[#C4D1C8] px-3 py-2 text-sm font-normal tabular-nums"
+              />
+            </label>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#143D2A]">
+              Bagian Panas dari Surya (%)
+              <input
+                type="number" step="5"
+                value={bagianSurya}
+                onChange={(e) => setBagianSurya(e.target.value)}
+                placeholder="0"
+                className="mt-1 w-full rounded-lg border border-[#C4D1C8] px-3 py-2 text-sm font-normal tabular-nums"
+              />
+            </label>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#143D2A]">
+              Sumber Rasio Sekam
+              <input
+                type="text"
+                value={sumberRasio}
+                onChange={(e) => setSumberRasio(e.target.value)}
+                placeholder="Mis. Sitasi jurnal"
+                className="mt-1 w-full rounded-lg border border-[#C4D1C8] px-3 py-2 text-sm font-normal tabular-nums"
+              />
+            </label>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#143D2A]">
+              Sumber Efisiensi
+              <input
+                type="text"
+                value={sumberEfisiensi}
+                onChange={(e) => setSumberEfisiensi(e.target.value)}
+                placeholder="Mis. Uji alat, tanggal"
+                className="mt-1 w-full rounded-lg border border-[#C4D1C8] px-3 py-2 text-sm font-normal tabular-nums"
+              />
+            </label>
           </div>
         </div>
 

@@ -108,9 +108,10 @@ export function calcAirThermalPowerW(
 /**
  * Efisiensi termal hanya dihitung bila SELURUH energi masuk (surya, biomassa, listrik) tersedia dalam MJ.
  * η = (E_evap / (E_solar + E_biomass + E_electric)) * 100%
- * Kalor laten penguapan air referensi: L = 2,406 MJ/kg pada ~40°C.
+ * Kalor laten penguapan air referensi: L = 2,405 MJ/kg pada 40°C,
+ * dari L = 4,186 × (597 − 0,56 T) kJ/kg (persamaan 4, Mihret dkk., 2023).
  */
-export const LATENT_HEAT_WATER_MJ_KG = 2.406;
+export const LATENT_HEAT_WATER_MJ_KG = 2.405;
 
 export interface ThermalEfficiencyResult {
   valuePercent: number | null;

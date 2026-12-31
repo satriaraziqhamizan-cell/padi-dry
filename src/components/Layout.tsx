@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   Activity,
@@ -14,11 +14,13 @@ import {
   Menu,
   MessageSquareText,
   Package,
+  Scale,
   Settings,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { ErrorBoundary } from './ErrorBoundary';
 import { PadiDryLogo } from './PadiDryLogo';
 import { SimulatorDrawer } from './SimulatorDrawer';
 
@@ -33,6 +35,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Ringkasan', icon: LayoutDashboard },
   { to: '/monitoring', label: 'Pemantauan Live', icon: Activity },
   { to: '/energy', label: 'Energi & Biomassa', icon: Flame },
+  { to: '/husk-balance', label: 'Neraca Sekam', icon: Scale },
   { to: '/batches', label: 'Batch Pengeringan', icon: Package },
   { to: '/moisture', label: 'Kadar Air Manual', icon: Droplets },
   { to: '/history', label: 'Riwayat & Ekspor', icon: History },
@@ -239,7 +242,11 @@ export function Layout() {
 
         {/* Page Content */}
         <main className="mx-auto w-full min-w-0 max-w-[1380px] flex-1 overflow-x-hidden px-4 py-4 pb-20 lg:px-6 lg:py-6 lg:pb-8">
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname}>
+            <Suspense fallback={<div className="py-16 text-center text-sm text-[#4B6356]">Memuat halaman...</div>}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
 

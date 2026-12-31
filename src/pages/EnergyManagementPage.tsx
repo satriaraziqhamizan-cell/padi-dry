@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Flame, Power, Scale, Sun } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDuration, formatNumber, formatShortTimeWIB } from '../lib/format';
+import { getBatchHuskBalance, getHuskAssumptions } from '../lib/huskBalance';
 import { biomassLogSchema } from '../lib/validation';
 import { SafetyBiomassModal } from '../components/SafetyBiomassModal';
 import { CommandStateText, ModeStatus } from '../components/StatusLabel';
@@ -23,6 +25,14 @@ export function EnergyManagementPage() {
 
   const canControl = user?.role === 'admin' || user?.role === 'operator';
   const energyLogs = activeBatch ? (snapshot.energyLogs[activeBatch.id] ?? []) : [];
+
+  const neraca = activeBatch
+    ? getBatchHuskBalance(
+        activeBatch,
+        snapshot.moisture[activeBatch.id] ?? [],
+        getHuskAssumptions(snapshot.settings),
+      )
+    : null;
 
   const now = Date.now();
   const durations = { SOLAR: 0, HYBRID: 0, BIOMASS: 0, IDLE: 0, SAFETY: 0 };
@@ -210,6 +220,26 @@ export function EnergyManagementPage() {
               </div>
             </div>
           </div>
+
+          {neraca && neraca.jatahKg !== null && neraca.sisaJatahKg !== null && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F6F8F6] px-3 py-2 text-xs">
+              <span className="text-[#143D2A]">
+                {neraca.sisaJatahKg >= 0 ? (
+                  <>
+                    Sisa jatah sekam <strong>{formatNumber(neraca.sisaJatahKg, 2)} kg</strong> dari{' '}
+                    {formatNumber(neraca.jatahKg, 2)} kg
+                  </>
+                ) : (
+                  <strong className="text-[#B91C1C]">
+                    Jatah sekam terlewati {formatNumber(-neraca.sisaJatahKg, 2)} kg
+                  </strong>
+                )}
+              </span>
+              <Link to="/husk-balance" className="font-semibold text-[#2F7D4A] hover:underline">
+                Lihat Neraca Sekam
+              </Link>
+            </div>
+          )}
 
           <div className="mt-4 flex flex-wrap gap-2">
             <button

@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { ChevronDown, ChevronUp, RotateCcw, Tag, Upload, X } from 'lucide-react';
+import { Box, ChevronDown, ChevronUp, RotateCcw, Tag, Upload, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatNumber } from '../lib/format';
+import { isWebglAvailable } from '../lib/webgl';
 import type { DeviceRecord } from '../types/domain';
 
 interface PartInfo {
@@ -195,6 +196,42 @@ const _targetVec = new THREE.Vector3();
 const _projVec = new THREE.Vector3();
 const _dummy = new THREE.Object3D();
 
+/** Pengganti model 3D pada perangkat tanpa WebGL: daftar komponen dan data sensornya tetap terbaca. */
+function PartsFallback({ device }: { device?: DeviceRecord }) {
+  return (
+    <div className="space-y-5">
+      <div className="flex items-start gap-3 rounded-xl border border-[#F2B417]/60 bg-[#FEF6DC] p-4 text-sm text-[#6E4D00]">
+        <Box className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+        <div>
+          <h2 className="font-semibold">Model 3D tidak bisa ditampilkan di perangkat ini</h2>
+          <p className="mt-0.5 text-xs">
+            Browser ini tidak mendukung WebGL atau akselerasi grafisnya dimatikan. Coba Chrome, Edge, atau
+            Firefox terbaru. Daftar komponennya tetap bisa dibaca di bawah.
+          </p>
+        </div>
+      </div>
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {PARTS.map((p) => (
+          <li key={p.id} className="rounded-xl border border-[#D9E2DC] bg-white p-4">
+            <div className="flex items-center gap-2">
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                style={{ backgroundColor: p.labelColor }}
+                aria-hidden="true"
+              />
+              <h3 className="font-display text-sm font-semibold text-[#143D2A]">{p.name}</h3>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#4B6356]">{p.functionDesc}</p>
+            <p className="mt-2 border-t border-[#E9EFEA] pt-2 font-mono text-[11px] text-[#143D2A]">
+              {p.sensorNote(device)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function Device3DPage() {
   const { snapshot, selectedDeviceId } = useApp();
   const device = snapshot.devices.find((d) => d.id === selectedDeviceId) ?? snapshot.devices[0];
@@ -210,6 +247,7 @@ export function Device3DPage() {
   const deviceRef = useRef<DeviceRecord | undefined>(device);
   deviceRef.current = device;
 
+  const [webglReady, setWebglReady] = useState(true);
   const [explodeValue, setExplodeValue] = useState(0);
   const [showLabels, setShowLabels] = useState(true);
   const [selectedPart, setSelectedPart] = useState<PartInfo | null>(null);
@@ -231,6 +269,10 @@ export function Device3DPage() {
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
+    if (!isWebglAvailable()) {
+      setWebglReady(false);
+      return;
+    }
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -253,10 +295,16 @@ export function Device3DPage() {
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
     camera.position.set(...CAMERA_PRESETS.isometrik.pos);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      powerPreference: 'high-performance',
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      setWebglReady(false);
+      return;
+    }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -1058,6 +1106,10 @@ export function Device3DPage() {
     setGlbLoadedName(file.name);
     loadGlbRef.current?.(url);
   };
+
+  if (!webglReady) {
+    return <PartsFallback device={device} />;
+  }
 
   return (
     <div className="relative flex h-[calc(100vh-145px)] min-h-[520px] flex-col overflow-hidden rounded-xl border border-[#D9E2DC] bg-[#EDF2EE]">

@@ -90,3 +90,25 @@ export const deviceConfigSchema = z
       path: ['tempMax'],
     },
   );
+
+const persenOpsional = (nama: string, min: number, max: number) =>
+  z
+    .union([
+      z.literal(''),
+      z.coerce.number().min(min, `${nama} minimal ${min}%.`).max(max, `${nama} maksimal ${max}%.`),
+    ])
+    .transform((v) => (v === '' ? null : v));
+
+export const huskSettingsSchema = z.object({
+  nilaiKalorMJPerKg: z
+    .union([
+      z.literal(''),
+      z.coerce.number().positive('Nilai kalor harus lebih besar dari 0 MJ/kg.').max(60, 'Nilai kalor maksimal 60 MJ/kg.'),
+    ])
+    .transform((v) => (v === '' ? null : v)),
+  rasioSekamPersen: persenOpsional('Rasio sekam', 1, 60),
+  sumberRasio: z.string().trim().max(240),
+  efisiensiPersen: persenOpsional('Efisiensi panas sekam', 1, 100),
+  sumberEfisiensi: z.string().trim().max(240),
+  bagianSuryaPersen: persenOpsional('Bagian surya', 0, 100),
+});

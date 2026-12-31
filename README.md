@@ -7,20 +7,21 @@ Aplikasi web pemantauan, pengelolaan batch, dokumentasi kadar air manual, dan ev
 
 ---
 
-## Fitur Utama (13 Halaman)
+## Fitur Utama (14 Halaman)
 1. **Login** (`/login`) — Autentikasi email/password, lupa password, dan tombol **Coba Mode Demo** (pilih role: `admin`, `operator`, `viewer`).
 2. **Ringkasan** (`/`) — Status perangkat, batch aktif, suhu udara, RH, suhu gabah, durasi, grafik ringkas, peringatan terbaru, dan log energi.
 3. **Pemantauan Live** (`/monitoring`) — Nilai sensor (menampilkan *Tidak tersedia* jika `null`), grafik bergulir (`15 menit` / `1 jam` / `Seluruh batch`), indikator umur data, deteksi offline (`> 3× interval`), serta permintaan kendali kipas/damper.
 4. **Energi & Biomassa** (`/energy`) — Status surya & pemanas biomassa tidak langsung, linimasa perpindahan mode, input timbangan biomassa, serta **dialog checklist keselamatan wajib** sebelum mengirim permintaan aktivasi biomassa.
-5. **Batch Pengeringan** (`/batches`) — Buat, mulai, jeda, lanjutkan, selesaikan, dan batalkan batch (aturan 1 batch aktif per perangkat).
-6. **Kadar Air Manual** (`/moisture`) — Input manual *grain moisture meter* terkalibrasi (bukan dihitung dari RH atau load cell), grafik titik diskrit, rata-rata/min–maks/simpangan baku antar titik sampel, dan kurva massa sampel opsional.
-7. **Riwayat & Ekspor** (`/history`) — Pencarian, filter multi-kriteria, detail batch, ekspor **CSV** dan **PDF** langsung di browser (otomatis diberi label `SIMULASI` bila memuat data demo).
-8. **Model 3D Alat** (`/device-3d`) — Model Three.js interaktif dengan *exploded view*, preset kamera, 11 komponen dapat diklik, jalur udara bersih (biru) terpisah dari gas pembakaran (merah tua), dan dukungan memuat file `.glb` dari Blender.
-9. **Asisten Data AI** (`/assistant`) — Analisis baca-saja (*read-only*) yang hanya mengacu pada data batch terpilih, default **Analisis Berbasis Aturan (Lokal, tanpa API)** + opsi **Model AI Server (`/api/assistant`)**.
-10. **Analisis Performa** (`/analytics`) — Perbandingan perlakuan `P1`/`P2`/`P3` (rata-rata, simpangan baku, jumlah ulangan `n`), rumus eksplisit, dan penjagaan data hilang untuk efisiensi termal.
-11. **Keberlanjutan** (`/sustainability`) — Agregat gabah dikeringkan, biomassa terpakai, listrik, estimasi biaya berdasarkan harga satuan pengguna, serta asumsi & keterbatasan ilmiah.
-12. **Kelola Perangkat** (`/devices`, khusus admin) — Tambah/edit perangkat, centang sensor terpasang, status koneksi, versi firmware, dan riwayat error.
-13. **Pengaturan** (`/settings`) — Profil, mode data, batas operasi beserta sumber referensinya, harga satuan, nilai kalor, notifikasi, dan manajemen role pengguna.
+5. **Neraca Sekam** (`/husk-balance`) — Menghitung jatah sekam batch, panas yang masih dibutuhkan, ambang efisiensi, dan sisa jatah, lalu memberi **saran** panas tambahan beserta alasannya. Aplikasi tidak pernah menyalakan tungku sendiri; persetujuan operator tetap lewat halaman Energi & Biomassa. Rumus dan pengujiannya ada di `src/lib/huskBalance.ts`.
+6. **Batch Pengeringan** (`/batches`) — Buat, mulai, jeda, lanjutkan, selesaikan, dan batalkan batch (aturan 1 batch aktif per perangkat).
+7. **Kadar Air Manual** (`/moisture`) — Input manual *grain moisture meter* terkalibrasi (bukan dihitung dari RH atau load cell), grafik titik diskrit, rata-rata/min–maks/simpangan baku antar titik sampel, dan kurva massa sampel opsional.
+8. **Riwayat & Ekspor** (`/history`) — Pencarian, filter multi-kriteria, detail batch, ekspor **CSV** dan **PDF** langsung di browser (otomatis diberi label `SIMULASI` bila memuat data demo).
+9. **Model 3D Alat** (`/device-3d`) — Model Three.js interaktif dengan *exploded view*, preset kamera, 11 komponen dapat diklik, jalur udara bersih (biru) terpisah dari gas pembakaran (merah tua), dan dukungan memuat file `.glb` dari Blender. Bila perangkat tidak mendukung WebGL, daftar komponennya tetap ditampilkan.
+10. **Asisten Data AI** (`/assistant`) — Analisis baca-saja (*read-only*) yang hanya mengacu pada data batch terpilih, default **Analisis Berbasis Aturan (Lokal, tanpa API)** + opsi **Model AI Server (`/api/assistant`)**.
+11. **Analisis Performa** (`/analytics`) — Perbandingan perlakuan `P1`/`P2`/`P3` (rata-rata, simpangan baku, jumlah ulangan `n`), rumus eksplisit, dan penjagaan data hilang untuk efisiensi termal.
+12. **Keberlanjutan** (`/sustainability`) — Agregat gabah dikeringkan, biomassa terpakai, listrik, estimasi biaya berdasarkan harga satuan pengguna, serta asumsi & keterbatasan ilmiah.
+13. **Kelola Perangkat** (`/devices`, khusus admin) — Tambah/edit perangkat, centang sensor terpasang, status koneksi, versi firmware, dan riwayat error.
+14. **Pengaturan** (`/settings`) — Profil, mode data, batas operasi beserta sumber referensinya, harga satuan, nilai kalor, asumsi neraca sekam, notifikasi, dan manajemen role pengguna.
 
 ---
 
@@ -97,6 +98,7 @@ firebase deploy --only hosting,database
 ---
 
 ## Keterbatasan & Kejujuran Data
-- **Sudah nyata:** seluruh antarmuka web 13 halaman, arsitektur `DataSource`, validasi Zod, rumus pengeringan & biaya, ekspor CSV/PDF berlabel, model 3D interaktif, dan sketsa firmware ESP32 + `database.rules.json`.
+- **Sudah nyata:** seluruh antarmuka web 14 halaman, arsitektur `DataSource`, validasi Zod, rumus pengeringan, neraca sekam & biaya, ekspor CSV/PDF berlabel, model 3D interaktif, dan sketsa firmware ESP32 + `database.rules.json`.
 - **Masih simulasi:** seluruh data perangkat, batch (`PDR-SIM-001` s.d. `PDR-SIM-004`), log sensor, dan pengukuran kadar air demo berasal dari simulator browser.
+- **Asumsi:** efisiensi panas sekam 16% pada data demo adalah asumsi rancangan. Ganti di Pengaturan dengan hasil uji alat.
 - **Belum diuji:** koneksi hardware ESP32 fisik, pengujian *heat exchanger* pembakaran biomassa, kalibrasi *grain moisture meter*, serta emulator aturan keamanan Firebase pada lingkungan lokal pengguna.

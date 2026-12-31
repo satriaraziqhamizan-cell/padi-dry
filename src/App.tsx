@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { Layout } from './components/Layout';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginPage } from './pages/LoginPage';
 
 const OverviewPage = lazy(() => import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage })));
@@ -10,6 +11,9 @@ const LiveMonitoringPage = lazy(() =>
 );
 const EnergyManagementPage = lazy(() =>
   import('./pages/EnergyManagementPage').then((m) => ({ default: m.EnergyManagementPage })),
+);
+const HuskBalancePage = lazy(() =>
+  import('./pages/HuskBalancePage').then((m) => ({ default: m.HuskBalancePage })),
 );
 const BatchManagementPage = lazy(() =>
   import('./pages/BatchManagementPage').then((m) => ({ default: m.BatchManagementPage })),
@@ -60,6 +64,7 @@ function AppRoutes() {
           <Route path="/" element={<OverviewPage />} />
           <Route path="/monitoring" element={<LiveMonitoringPage />} />
           <Route path="/energy" element={<EnergyManagementPage />} />
+          <Route path="/husk-balance" element={<HuskBalancePage />} />
           <Route path="/batches" element={<BatchManagementPage />} />
           <Route path="/moisture" element={<MoistureTrackingPage />} />
           <Route path="/history" element={<DryingHistoryPage />} />
@@ -78,10 +83,12 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <AppProvider>
-      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
-        <AppRoutes />
-      </BrowserRouter>
-    </AppProvider>
+    <ErrorBoundary>
+      <AppProvider>
+        <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
+          <AppRoutes />
+        </BrowserRouter>
+      </AppProvider>
+    </ErrorBoundary>
   );
 }

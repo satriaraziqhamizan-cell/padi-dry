@@ -190,8 +190,18 @@ export interface UnitPrices {
   sumberKalor: string;
 }
 
+/** Asumsi neraca sekam. Opsional agar data lama yang belum memilikinya tetap terbaca. */
+export interface HuskBalanceSettings {
+  rasioSekamPersen: number | null;
+  sumberRasio: string;
+  efisiensiPersen: number | null;
+  sumberEfisiensi: string;
+  bagianSuryaPersen: number | null;
+}
+
 export interface AppSettings {
   harga: UnitPrices;
+  neraca?: HuskBalanceSettings;
   notifikasiSuhu: boolean;
   notifikasiOffline: boolean;
   notifikasiTargetKadarAir: boolean;
